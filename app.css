@@ -1,0 +1,454 @@
+/* ============================================================================
+   Comparador de imágenes — cristal sobre una mesa de luz.
+   La idea: las imágenes ocupan toda la ventana, sobre un gris neutro, y los
+   controles son piezas de cristal que flotan encima. Todos los grises son neutros
+   (R = G = B) para no engañar al ojo al comparar colores; el naranja y el azul
+   solo dicen «esto es A» y «esto es B», nunca se usan en botones, foco ni estados.
+   Prefijo de las clases: "ic-" (image-compare).
+   ============================================================================ */
+
+/* ---- Colores y medidas ----
+   light-dark(claro, oscuro) elige según color-scheme: sin elección guardada
+   manda el sistema; con ella, el data-theme de <html>. */
+:root {
+  color-scheme: light dark;
+
+  --c-visor: light-dark(#cfcfcf, #3a3a3a);
+  --c-texto: light-dark(#1c1c1c, #f5f5f5);
+  --c-texto-2: light-dark(#3c3c3c, #dcdcdc);
+  --c-zona: light-dark(#dadada, #424242);         /* zona de soltar */
+  --c-zona-activa: light-dark(#e8e8e8, #4e4e4e);  /* zona con un fichero encima */
+  --c-error: light-dark(#a8002a, #ff8f9f);
+
+  /* Cristal: el filo deja pasar mucho y el centro, donde va el texto, menos. Entre los
+     dos tapan lo justo para que se lea también sobre una imagen blanca o negra del todo */
+  --c-cristal: light-dark(rgb(255 255 255 / 0.4), rgb(28 28 28 / 0.42));
+  --c-cristal-centro: light-dark(rgb(255 255 255 / 0.45), rgb(28 28 28 / 0.5));
+  --c-brillo: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.5));
+  --c-sombra: light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.4));
+  --c-pastilla: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
+  --c-pasar: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1)); /* al pasar el ratón */
+
+  --c-a: light-dark(#b34700, #ff9d4d);
+  --c-b: light-dark(#0b5cad, #6db3ff);
+  --c-sobre-letra: light-dark(#ffffff, #1c1c1c);
+
+  /* Cuadriculado de las transparencias */
+  --c-cuadro-1: light-dark(#ffffff, #555555);
+  --c-cuadro-2: light-dark(#e4e4e4, #474747);
+
+  /* El divisor va encima de las imágenes, así que es igual en los dos temas */
+  --c-divisor: #ffffff;
+  --c-divisor-borde: #1c1c1c;
+
+  --alto-pieza: 3rem;
+  --alto-boton: 2.25rem;
+  --margen: 0.75rem;
+  --radio-pieza: 1.5rem;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* Quien pide menos transparencia en su sistema ve las piezas opacas */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --c-cristal: light-dark(#f3f3f3, #1c1c1c); }
+}
+
+/* ---- Base ---- */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Casi todas las piezas llevan su propio display, y eso anula el atributo hidden */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+  background: var(--c-visor);
+  color: var(--c-texto);
+  font: 0.8125rem/1.25 system-ui, sans-serif;
+}
+
+/* Foco siempre a la vista, en el color del texto. Los controles que esconden su
+   <input> (ficheros y modos) enseñan el foco en la etiqueta que lo envuelve. */
+:focus-visible,
+label:has(:focus-visible) {
+  outline: 2px solid var(--c-texto);
+  outline-offset: -2px;
+}
+
+/* Fuera de la vista, pero sigue ahí para el teclado y los lectores de pantalla */
+.ic-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ic-icono {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- Cristal ----
+   Desenfoca lo que tiene detrás y, donde se puede, lo curva en el borde (el filtro
+   --_lente lo prepara el JS). ::after es el velo del centro y ::before, el brillo del filo. */
+.ic-cristal {
+  position: relative;
+  border-radius: var(--radio-pieza);
+  background: var(--c-cristal);
+  -webkit-backdrop-filter: blur(6px) saturate(1.6);
+  backdrop-filter: blur(4px) var(--_lente,) saturate(1.6);
+  box-shadow: 0 0.5rem 1.75rem var(--c-sombra), 0 0 0 0.5px var(--c-sombra);
+}
+.ic-cristal::before,
+.ic-cristal::after { content: ""; position: absolute; pointer-events: none; border-radius: inherit; }
+.ic-cristal::before {
+  inset: 0;
+  padding: 1px;
+  background: linear-gradient(160deg, var(--c-brillo), transparent 45%, transparent 60%, var(--c-brillo));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.ic-cristal::after { z-index: -1; inset: 6px; background: var(--c-cristal-centro); filter: blur(4px); }
+.ic-cristal--circulo { width: var(--alto-pieza); height: var(--alto-pieza); }
+
+/* ---- Letra A / B: la única pieza con color ---- */
+.ic-letra {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  display: grid;
+  place-items: center;
+  border-radius: 28%;
+  color: var(--c-sobre-letra);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.ic-letra--a { background: var(--c-a); }
+.ic-letra--b { background: var(--c-b); }
+.ic-letra--grande { width: 2.75rem; height: 2.75rem; font-size: 1.375rem; }
+
+/* Encima de una imagen: A en su esquina izquierda y B en la derecha */
+.ic-letra--sobre { position: absolute; top: 0.5rem; pointer-events: none; }
+.ic-letra--sobre.ic-letra--a { left: 0.5rem; }
+.ic-letra--sobre.ic-letra--b { right: 0.5rem; }
+
+/* ---- Botones ---- */
+.ic-boton {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--alto-boton);
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--radio-pieza);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ic-boton:not(.ic-cristal, :disabled):hover { background: var(--c-pasar); }
+.ic-boton.ic-cristal { height: var(--alto-pieza); padding: 0; background: var(--c-cristal); transition: scale 0.2s; }
+.ic-boton.ic-cristal:not(:disabled):hover { scale: 1.06; }
+.ic-boton.ic-cristal:not(:disabled):active { scale: 0.96; }
+.ic-boton:disabled { cursor: default; }
+.ic-boton:disabled,
+.ic-zoom:disabled .ic-cifra { color: color-mix(in srgb, var(--c-texto) 45%, transparent); }
+.ic-boton--icono { width: var(--alto-boton); padding: 0; }
+
+/* ---- Lo que flota sobre la mesa ----
+   Los contenedores no recogen el ratón, para no estorbar a la imagen de debajo */
+.ic-flota { position: absolute; z-index: 1; left: 0; right: 0; padding: var(--margen); pointer-events: none; }
+.ic-flota > *,
+.ic-fila > * { pointer-events: auto; }
+.ic-flota > .ic-fila { pointer-events: none; }
+.ic-flota--arriba { top: 0; display: grid; gap: 0.5rem; }
+.ic-flota--abajo { bottom: 0; }
+
+/* Las dos columnas elásticas son iguales: así «intercambiar» y los modos quedan justo en
+   el centro, entre las dos mitades */
+.ic-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+.ic-fila--arriba { position: relative; }
+
+/* El tema va suelto a la derecha para no descentrar; las fichas le guardan el sitio */
+#btn_tema { position: absolute; right: 0; }
+.ic-fila--arriba > .ic-ficha { justify-self: start; max-width: calc(100% - var(--alto-pieza) - 0.5rem); }
+.ic-fila--arriba > .ic-ficha:first-child { justify-self: end; }
+
+/* ---- Ficha de cada imagen ---- */
+.ic-ficha,
+.ic-ficha__datos { display: flex; align-items: center; min-width: 0; }
+.ic-ficha { gap: 0.625rem; height: var(--alto-pieza); padding: 0 0.875rem 0 0.8125rem; }
+.ic-ficha:has(.ic-ficha__datos:not([hidden])) { padding-right: 0.375rem; }
+.ic-ficha__vacia,
+.ic-ficha__meta { color: var(--c-texto-2); }
+.ic-ficha__texto { display: flex; gap: 0.75rem; min-width: 0; margin-right: 0.5rem; }
+.ic-ficha__nombre,
+.ic-ficha__meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ic-ficha__nombre { font-weight: 600; }
+.ic-ficha__meta { flex: none; font-variant-numeric: tabular-nums; }
+.ic-ficha .ic-icono { display: none; } /* con sitio, Cambiar y Quitar van con texto */
+
+/* ---- Avisos ---- */
+.ic-aviso {
+  /* llevan más texto, y el rojo contrasta menos: velo más tupido */
+  --c-cristal-centro: light-dark(rgb(255 255 255 / 0.8), rgb(28 28 28 / 0.88));
+  justify-self: center;
+  max-width: min(100%, 60rem);
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.ic-aviso--error { color: var(--c-error); }
+
+/* ---- Mesa: toda la ventana, también por debajo del cristal ---- */
+.ic-mesa {
+  height: 100%;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+/* ---- Falta alguna imagen: dos mitades ---- */
+.ic-mitades { display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); }
+.ic-mitad { display: flex; padding: var(--_arriba) var(--margen) var(--_abajo); }
+
+.ic-zona {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: var(--margen);
+  border: 1px dashed var(--c-texto-2);
+  border-radius: 1.75rem;
+  background: var(--c-zona);
+  text-align: center;
+  text-wrap: balance; /* que no quede una palabra suelta en la segunda línea */
+  cursor: pointer;
+}
+.ic-zona > * { pointer-events: none; } /* así, al arrastrar, la zona no parpadea */
+.ic-zona:hover { border-color: var(--c-texto); }
+.ic-zona.is-drag-over { border: 1px solid var(--c-texto); background: var(--c-zona-activa); }
+.ic-zona .ic-letra { margin-bottom: 0.625rem; }
+.ic-zona__texto { font-size: 0.9375rem; }
+.ic-zona__texto b { font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* La imagen ya cargada, entera y sin ampliarla */
+.ic-previa { display: block; margin: auto; max-width: 100%; max-height: 100%; }
+
+/* ---- Visor: se desplaza por dentro cuando la imagen no cabe ----
+   Se centra con margin:auto en el hijo. Con justify-content/align-items, si la
+   imagen es más grande que el visor no se puede llegar a su esquina superior. */
+/* a los lados cabe medio tirador: así, con el divisor en el borde, no salen barras */
+.ic-visor { display: flex; overflow: auto; padding: var(--_arriba) 1.5rem var(--_abajo); }
+.ic-visor > * { flex: none; margin: auto; }
+
+/* Fondo de cuadros para distinguir lo transparente */
+.ic-previa,
+.ic-frame,
+.ic-clip { background: repeating-conic-gradient(var(--c-cuadro-1) 0 25%, var(--c-cuadro-2) 0 50%) 0 0 / 1rem 1rem; }
+
+/* ---- Marco de comparación: lo dimensiona el JS con --_fw y --_fh (px de pantalla) ---- */
+.ic-frame {
+  position: relative;
+  width: var(--_fw);
+  height: var(--_fh);
+}
+
+/* Cada imagen ocupa todo el marco (A es la referencia; B se ajusta a su tamaño) */
+.ic-layer {
+  position: absolute;
+  inset: 0;
+  width: var(--_fw);
+  height: var(--_fh);
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Píxeles nítidos al ampliar, para compararlos uno a uno */
+.ic-visor.is-pixelado .ic-layer { image-rendering: pixelated; }
+
+/* ---- Modo deslizador: la capa A va recortada por un divisor arrastrable ---- */
+.ic-clip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: var(--_split);
+  overflow: hidden;
+}
+
+.ic-handle {
+  position: absolute;
+  top: 0;
+  left: var(--_split);
+  height: 100%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--c-divisor);
+  box-shadow: 0 0 0 1px var(--c-divisor-borde);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.ic-handle__grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 2.75rem;
+  height: 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+/* El foco va en el tirador y con dos tonos, para que se vea sobre cualquier imagen */
+.ic-handle:focus-visible { outline: none; }
+.ic-handle:focus-visible .ic-handle__grip {
+  outline: 3px solid var(--c-divisor-borde);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--c-divisor);
+}
+
+/* ---- Modo lado a lado: dos marcos en fila, con el hueco que marca el JS ---- */
+.ic-side { display: flex; gap: var(--_hueco); }
+
+/* ---- Modos: la pastilla se desliza hasta el elegido (la coloca el JS) ---- */
+.ic-modos { grid-area: 1 / 2; display: flex; align-items: center; height: var(--alto-pieza); padding: 0 0.375rem; }
+.ic-modo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--alto-boton);
+  padding: 0 0.875rem;
+  border-radius: var(--radio-pieza);
+  color: var(--c-texto-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ic-modo:hover,
+.ic-modo:has(:checked) { color: var(--c-texto); }
+.ic-pastilla {
+  position: absolute;
+  height: var(--alto-boton);
+  border-radius: var(--radio-pieza);
+  background: var(--c-pastilla);
+  box-shadow: inset 0 0 0 0.5px var(--c-brillo), 0 1px 4px var(--c-sombra);
+  transition: left 0.35s cubic-bezier(0.3, 1.3, 0.5, 1), width 0.35s;
+}
+
+/* ---- Opacidad ---- */
+.ic-opacidad {
+  grid-area: 1 / 1;
+  justify-self: start;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--alto-pieza);
+  padding: 0 0.75rem 0 1.125rem;
+  white-space: nowrap;
+}
+
+/* Barra fina con un pulgar redondo; cada motor de navegador pide su selector */
+.ic-rango {
+  appearance: none;
+  width: 9rem;
+  min-width: 0;
+  height: 1.5rem;
+  margin: 0;
+  border-radius: 0.75rem;
+  background: linear-gradient(var(--c-texto-2) 0 0) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+.ic-rango::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--c-texto);
+}
+.ic-rango::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-texto);
+}
+
+/* ---- Zoom ---- */
+.ic-zoom {
+  grid-area: 1 / 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  height: var(--alto-pieza);
+  margin: 0;
+  padding: 0 0.375rem;
+  border: 0;
+}
+.ic-zoom .ic-boton--icono { font-size: 1.125rem; }
+.ic-cifra { min-width: 2.75rem; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---- Ventanas más estrechas ---- */
+@media (max-width: 70rem) {
+  /* nombre arriba y medidas debajo, para que el nombre respire */
+  .ic-ficha__texto { flex-direction: column; gap: 0; }
+  .ic-ficha__meta { font-size: 0.75rem; }
+}
+@media (max-width: 59.9rem) {
+  /* Cambiar y Quitar se quedan en el icono (el nombre lo lleva su aria-label) */
+  .ic-ficha .ic-icono { display: block; }
+  .ic-ficha .ic-boton { width: 1.75rem; padding: 0; }
+  .ic-boton__texto { display: none; }
+  .ic-ficha__texto { margin-right: 0; }
+  .ic-ficha__meta { font-size: 0.6875rem; }
+  .ic-ficha { gap: 0.5rem; padding-left: 0.75rem; }
+  /* aquí manda el sitio: A y B se reparten lo que deja libre el botón del tema */
+  .ic-fila--arriba { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 0.375rem; }
+  .ic-fila--arriba > .ic-ficha { max-width: 100%; }
+  #btn_tema { position: relative; }
+  /* la opacidad sube a su propia fila en vez de apretar modos y zoom */
+  .ic-fila--abajo { grid-template-columns: auto auto; justify-content: center; }
+  .ic-opacidad { grid-area: 1 / 1 / 2 / 3; justify-self: center; }
+  .ic-modos { grid-area: 2 / 1; }
+  .ic-zoom { grid-area: 2 / 2; }
+  .ic-modo { padding: 0 0.625rem; }
+  .ic-zoom .ic-boton:not(.ic-boton--icono) { padding: 0 0.5rem; }
+}
+@media (max-width: 39.9rem) {
+  .ic-fila--abajo { grid-template-columns: auto; }
+  .ic-zoom { grid-area: 3 / 1; justify-self: center; }
+  .ic-opacidad { grid-area: 1 / 1; }
+}
+
+/* Quien pide menos movimiento no ve ni el deslizamiento ni los botones que crecen */
+@media (prefers-reduced-motion: reduce) {
+  .ic-pastilla,
+  .ic-boton.ic-cristal { transition: none; }
+}

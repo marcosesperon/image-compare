@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Comparar imágenes</title>
+
+  <!-- Aplica el tema guardado antes de pintar, para que no haya parpadeo claro→oscuro -->
+  <script>
+    (function () {
+      try {
+        var v_tema = localStorage.getItem('ic_tema');
+        if (v_tema === 'dark' || v_tema === 'light') {
+          document.documentElement.setAttribute('data-theme', v_tema);
+        }
+      } catch (e) { /* si no hay localStorage, seguimos al sistema */ }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+
+  <!-- Iconos incrustados: con doble clic (file://) el navegador bloquea un sprite externo,
+       así que pegamos aquí dentro solo los símbolos que usamos.
+       Son de Lucide (licencia ISC, ver LICENSE-lucide.txt) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <defs>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+      <!-- las flechas de arriba/abajo de Lucide, tumbadas para que apunten a los lados -->
+      <symbol id="i-swap" viewBox="0 0 24 24"><g transform="rotate(90 12 12)"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></g></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+      <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Aquí mete el JS los filtros que curvan los bordes del cristal -->
+  <svg xmlns="http://www.w3.org/2000/svg" id="lentes" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+  <!-- Arriba, flotando sobre la mesa: ficha de A, intercambiar, ficha de B, tema y avisos -->
+  <header class="ic-flota ic-flota--arriba" id="arriba">
+    <h1 class="ic-solo-lector">Comparar imágenes</h1>
+
+    <div class="ic-fila ic-fila--arriba">
+      <div class="ic-ficha ic-cristal" role="group" aria-label="Imagen A">
+        <span class="ic-letra ic-letra--a" aria-hidden="true">A</span>
+        <span class="ic-ficha__vacia" id="sin_a">Sin imagen</span>
+        <!-- Lo rellena y lo muestra el JS al cargar la imagen -->
+        <div class="ic-ficha__datos" id="info_a" hidden>
+          <div class="ic-ficha__texto">
+            <span class="ic-ficha__nombre" id="nombre_a"></span>
+            <span class="ic-ficha__meta" id="meta_a"></span>
+          </div>
+          <label class="ic-boton" title="Cambiar la imagen A">
+            <input type="file" class="ic-solo-lector" id="file_a_rep" aria-label="Cambiar la imagen A" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" />
+            <svg class="ic-icono" aria-hidden="true"><use href="#i-upload"/></svg>
+            <span class="ic-boton__texto">Cambiar</span>
+          </label>
+          <button type="button" class="ic-boton" id="quitar_a" aria-label="Quitar la imagen A" title="Quitar la imagen A">
+            <svg class="ic-icono" aria-hidden="true"><use href="#i-x"/></svg>
+            <span class="ic-boton__texto">Quitar</span>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="ic-boton ic-cristal ic-cristal--circulo" id="btn_intercambiar" aria-label="Intercambiar A y B" title="Intercambiar A y B" disabled>
+        <svg class="ic-icono" aria-hidden="true"><use href="#i-swap"/></svg>
+      </button>
+
+      <div class="ic-ficha ic-cristal" role="group" aria-label="Imagen B">
+        <span class="ic-letra ic-letra--b" aria-hidden="true">B</span>
+        <span class="ic-ficha__vacia" id="sin_b">Sin imagen</span>
+        <div class="ic-ficha__datos" id="info_b" hidden>
+          <div class="ic-ficha__texto">
+            <span class="ic-ficha__nombre" id="nombre_b"></span>
+            <span class="ic-ficha__meta" id="meta_b"></span>
+          </div>
+          <label class="ic-boton" title="Cambiar la imagen B">
+            <input type="file" class="ic-solo-lector" id="file_b_rep" aria-label="Cambiar la imagen B" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" />
+            <svg class="ic-icono" aria-hidden="true"><use href="#i-upload"/></svg>
+            <span class="ic-boton__texto">Cambiar</span>
+          </label>
+          <button type="button" class="ic-boton" id="quitar_b" aria-label="Quitar la imagen B" title="Quitar la imagen B">
+            <svg class="ic-icono" aria-hidden="true"><use href="#i-x"/></svg>
+            <span class="ic-boton__texto">Quitar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- El aria-label lo pone el JS según el tema que esté puesto -->
+      <button type="button" class="ic-boton ic-cristal ic-cristal--circulo" id="btn_tema">
+        <svg class="ic-icono" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+    </div>
+
+    <!-- Error de carga (formato no admitido, tamaño, etc.) -->
+    <div class="ic-aviso ic-aviso--error ic-cristal" id="mensaje_error" role="alert" hidden>
+      <svg class="ic-icono" aria-hidden="true"><use href="#i-alert-circle"/></svg>
+      <span id="texto_error"></span>
+    </div>
+
+    <!-- Aviso de tamaños distintos -->
+    <div class="ic-aviso ic-cristal" id="mensaje_tamano" role="status" hidden>
+      <svg class="ic-icono" aria-hidden="true"><use href="#i-info"/></svg>
+      <span id="texto_tamano"></span>
+    </div>
+  </header>
+
+  <!-- La mesa ocupa toda la ventana y pasa por debajo del cristal -->
+  <main class="ic-mesa" id="mesa">
+
+    <!-- Mientras falte alguna imagen: dos mitades, cada una con su zona de soltar o su imagen -->
+    <div class="ic-mitades" id="mitades">
+      <div class="ic-mitad">
+        <label class="ic-zona" id="zona_a">
+          <input type="file" id="file_a" class="ic-solo-lector" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" />
+          <span class="ic-letra ic-letra--a ic-letra--grande">A</span>
+          <span class="ic-zona__texto">Arrastra la imagen aquí o <b>selecciónala</b></span>
+          <span>PNG, JPEG, WebP, GIF o BMP. Máximo 20 MB.</span>
+        </label>
+        <img class="ic-previa" id="previa_a" alt="Imagen A" hidden />
+      </div>
+      <div class="ic-mitad">
+        <label class="ic-zona" id="zona_b">
+          <input type="file" id="file_b" class="ic-solo-lector" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" />
+          <span class="ic-letra ic-letra--b ic-letra--grande">B</span>
+          <span class="ic-zona__texto">Arrastra la imagen aquí o <b>selecciónala</b></span>
+          <span>PNG, JPEG, WebP, GIF o BMP. Máximo 20 MB.</span>
+        </label>
+        <img class="ic-previa" id="previa_b" alt="Imagen B" hidden />
+      </div>
+    </div>
+
+    <!-- El visor lo pinta el JS. Lleva tabindex para poder desplazarlo con el teclado -->
+    <div class="ic-visor" id="visor" role="region" aria-label="Comparación" tabindex="0" hidden></div>
+  </main>
+
+  <!-- Abajo, flotando sobre la mesa: opacidad, modos y zoom -->
+  <footer class="ic-flota ic-flota--abajo ic-fila ic-fila--abajo" id="abajo">
+    <div class="ic-modos ic-cristal" role="radiogroup" aria-label="Modo de comparación" id="modos">
+      <span class="ic-pastilla" id="pastilla" aria-hidden="true"></span>
+      <label class="ic-modo"><input type="radio" class="ic-solo-lector" name="modo" value="deslizador" checked />Deslizador</label>
+      <label class="ic-modo"><input type="radio" class="ic-solo-lector" name="modo" value="lado" />Lado a lado</label>
+      <label class="ic-modo"><input type="radio" class="ic-solo-lector" name="modo" value="superposicion" />Superposición</label>
+      <label class="ic-modo"><input type="radio" class="ic-solo-lector" name="modo" value="diferencia" />Diferencia</label>
+    </div>
+
+    <!-- Opacidad (solo superposición) -->
+    <div class="ic-opacidad ic-cristal" id="control_opacidad" hidden>
+      <label for="rango_opacidad">Opacidad de A</label>
+      <input type="range" class="ic-rango" id="rango_opacidad" min="0" max="100" value="50" />
+      <span class="ic-cifra" id="valor_opacidad">50%</span>
+    </div>
+
+    <!-- Zoom: el fieldset sirve para deshabilitarlo entero mientras falte una imagen -->
+    <fieldset class="ic-zoom ic-cristal" id="control_zoom" aria-label="Zoom" disabled>
+      <button type="button" class="ic-boton ic-boton--icono" id="btn_menos" aria-label="Reducir el zoom" title="Reducir el zoom">−</button>
+      <output class="ic-cifra" id="valor_zoom">—</output>
+      <button type="button" class="ic-boton ic-boton--icono" id="btn_mas" aria-label="Ampliar el zoom" title="Ampliar el zoom">+</button>
+      <button type="button" class="ic-boton" id="btn_ajustar">Ajustar</button>
+      <button type="button" class="ic-boton" id="btn_real">100%</button>
+    </fieldset>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
