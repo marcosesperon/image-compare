@@ -129,6 +129,23 @@
     v_img.src = v_url;
   }
 
+  /* Carga dos ficheros soltados a la vez. El navegador no garantiza en qué orden llegan,
+     así que van por nombre: «foto-1» a A y «foto-2» a B. */
+  function cargar_pareja(v_ficheros) {
+    if (v_ficheros.length > 2) {
+      mostrar_error('Has soltado ' + v_ficheros.length + ' ficheros. Suelta una imagen, o dos para compararlas.');
+      return;
+    }
+    var v_pareja = Array.from(v_ficheros).sort(function (v_uno, v_otro) {
+      return v_uno.name.localeCompare(v_otro.name, 'es', { numeric: true });
+    });
+    // miramos las dos antes de cargar ninguna, para no dejar la pareja a medias
+    var v_error = validar_fichero(v_pareja[0]) || validar_fichero(v_pareja[1]);
+    if (v_error) { mostrar_error(v_error); return; }
+    cargar_imagen('a', v_pareja[0]);
+    cargar_imagen('b', v_pareja[1]);
+  }
+
   /* Quita la imagen de un hueco y vuelve a mostrar la zona de soltar */
   function quitar_imagen(v_hueco) {
     if (v_estado[v_hueco] && v_estado[v_hueco].url) {
@@ -583,6 +600,13 @@
      Enganche de eventos
      ========================================================================= */
 
+  /* Resalta las zonas que van a recibir lo que se está arrastrando */
+  function marcar_zonas(v_huecos) {
+    ['a', 'b'].forEach(function (v_hueco) {
+      d.getElementById('zona_' + v_hueco).classList.toggle('is-drag-over', v_huecos.indexOf(v_hueco) !== -1);
+    });
+  }
+
   function conectar_zona(v_hueco) {
     var v_zona = d.getElementById('zona_' + v_hueco);
 
@@ -595,24 +619,39 @@
       });
     });
 
-    // Arrastrar y soltar sobre la zona
+    // Arrastrar y soltar una imagen sobre la zona (si vienen varias, ver conectar_soltar)
     v_zona.addEventListener('dragover', function (v_ev) {
+      if (v_ev.dataTransfer.items.length > 1) return;
       v_ev.preventDefault();
-      v_zona.classList.add('is-drag-over');
-    });
-    v_zona.addEventListener('dragleave', function () {
-      v_zona.classList.remove('is-drag-over');
+      marcar_zonas([v_hueco]);
     });
     v_zona.addEventListener('drop', function (v_ev) {
-      v_ev.preventDefault();
-      v_zona.classList.remove('is-drag-over');
-      if (v_ev.dataTransfer.files && v_ev.dataTransfer.files[0]) {
-        cargar_imagen(v_hueco, v_ev.dataTransfer.files[0]);
-      }
+      if (v_ev.dataTransfer.files.length === 1) cargar_imagen(v_hueco, v_ev.dataTransfer.files[0]);
     });
 
     d.getElementById('quitar_' + v_hueco).addEventListener('click', function () {
       quitar_imagen(v_hueco);
+    });
+  }
+
+  /* Lo que se suelta en cualquier punto de la página: dos imágenes a la vez cargan A y B.
+     Una sola fuera de su zona no hace nada; sin esto, el navegador la abriría y se
+     perdería lo cargado. */
+  function conectar_soltar() {
+    d.addEventListener('dragover', function (v_ev) {
+      if (v_ev.defaultPrevented) return; // una sola, encima de su zona
+      v_ev.preventDefault();
+      var v_varias = v_ev.dataTransfer.items.length > 1;
+      marcar_zonas(v_varias ? ['a', 'b'] : []);
+      v_ev.dataTransfer.dropEffect = v_varias ? 'copy' : 'none';
+    });
+    // Al salir de la ventana o cancelar. Si solo se pasa de un elemento a otro, el
+    // siguiente dragover las vuelve a marcar al momento.
+    d.addEventListener('dragleave', function () { marcar_zonas([]); });
+    d.addEventListener('drop', function (v_ev) {
+      v_ev.preventDefault();
+      marcar_zonas([]);
+      if (v_ev.dataTransfer.files.length > 1) cargar_pareja(v_ev.dataTransfer.files);
     });
   }
 
@@ -656,15 +695,6 @@
     // Tema claro / oscuro (también puede cambiar el del sistema con la página abierta)
     el_btn_tema.addEventListener('click', alternar_tema);
     v_tema_sistema.addEventListener('change', rotular_boton_tema);
-
-    // Si un fichero se suelta fuera de las zonas, el navegador lo abriría y se perdería
-    // lo cargado. Las zonas ya se ocupan de lo suyo, así que aquí solo llega el resto.
-    d.addEventListener('dragover', function (v_ev) {
-      if (v_ev.defaultPrevented) return;
-      v_ev.preventDefault();
-      v_ev.dataTransfer.dropEffect = 'none';
-    });
-    d.addEventListener('drop', function (v_ev) { v_ev.preventDefault(); });
   }
 
   /* Intercambia las dos imágenes y sus fichas */
@@ -708,6 +738,7 @@
   function iniciar() {
     conectar_zona('a');
     conectar_zona('b');
+    conectar_soltar();
     conectar_controles();
 
     // Si cambia la ventana o alguna pieza de cristal (un nombre más largo, un aviso que

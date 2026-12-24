@@ -32,7 +32,8 @@ azul siempre B.
 
 1. Abre `index.html` con doble clic.
 2. Suelta la **imagen A** en la mitad izquierda y la **imagen B** en la derecha, o haz
-   clic en cada mitad para elegirlas.
+   clic en cada mitad para elegirlas. También puedes soltar **las dos a la vez** en
+   cualquier punto de la página: se reparten por nombre, la primera a A y la segunda a B.
 3. Elige un **modo** de comparación.
 4. Usa el **zoom** y, en superposición, la **opacidad** para analizar.
 
@@ -95,6 +96,6 @@ La preferencia de **tema** se guarda en `localStorage` con la clave `ic_tema`
 - **Preferencias del sistema**: con «Reducir transparencia» las piezas se ven opacas, y
   con «Reducir movimiento» no se deslizan ni crecen. Lo primero no lo avisan todos los
   navegadores.
-- **Soltar un fichero fuera de las zonas** no hace nada, para no perder lo cargado.
+- **Soltar un solo fichero fuera de las zonas** no hace nada, para no perder lo cargado.
 - **Navegador**: hace falta uno de 2024 o posterior, porque los colores usan
   `light-dark()`. Probado en Chrome; no se ha probado en Safari ni en Firefox.
