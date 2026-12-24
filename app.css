@@ -4,7 +4,7 @@
    controles son piezas de cristal que flotan encima. Todos los grises son neutros
    (R = G = B) para no engañar al ojo al comparar colores; el naranja y el azul
    solo dicen «esto es A» y «esto es B», nunca se usan en botones, foco ni estados.
-   El amarillo de la donación solo se ve cuando todavía no hay imágenes.
+   El amarillo de la donación se ve sin imágenes, o al pasar el cursor por su botón.
    Prefijo de las clases: "ic-" (image-compare).
    ============================================================================ */
 
@@ -32,7 +32,11 @@
 
   --c-a: light-dark(#b34700, #ff9d4d);
   --c-b: light-dark(#0b5cad, #6db3ff);
-  --c-cafe: #ffdd00; /* el amarillo de Buy Me a Coffee */
+  /* El amarillo de Buy Me a Coffee: un tinte en reposo y casi pleno al pasar el cursor */
+  --c-cafe-reposo: light-dark(rgb(255 221 0 / 0.18), rgb(255 221 0 / 0.08));
+  --c-cafe-filo: light-dark(rgb(255 205 0 / 0.75), rgb(255 221 0 / 0.4));
+  --c-cafe-texto: light-dark(#1c1c1c, #ffe97a);
+  --c-cafe: rgb(255 221 0 / 0.92);
   --c-sobre-letra: light-dark(#ffffff, #1c1c1c);
 
   /* Cuadriculado de las transparencias */
@@ -195,28 +199,28 @@ label:has(:focus-visible) {
 .ic-fila--arriba > .ic-ficha { justify-self: start; max-width: calc(100% - var(--alto-pieza) - 0.5rem); }
 #btn_cafe + .ic-ficha { grid-column: 1; justify-self: end; }
 
-/* Donación: con la mesa vacía, botón amarillo con su texto. En cuanto hay una imagen se
-   encoge a un círculo de cristal: el amarillo al lado engañaría al ojo, y los nombres
-   largos necesitan el sitio. */
+/* Donación: con la mesa vacía es un cristal muy transparente teñido de amarillo; detrás
+   solo hay gris liso y se lee igual. En cuanto hay una imagen se queda en un círculo con la taza (los nombres
+   largos necesitan el sitio) y lleva el mismo cristal que el resto, sin color.
+   Amarillo pleno solo al pasar el cursor o al llegar con el teclado. */
 #btn_cafe {
   position: absolute;
   left: 0;
   gap: 0.5rem;
   padding: 0 1.125rem;
-  background: var(--c-cafe);
-  color: #111111;
+  background: var(--c-cafe-reposo);
+  /* el color se concentra en el filo, como en un cristal teñido, y el centro queda limpio */
+  box-shadow: 0 0.5rem 1.75rem var(--c-sombra), 0 0 0 0.5px var(--c-sombra), inset 0 0 0.875rem var(--c-cafe-filo);
+  color: var(--c-cafe-texto);
   font-weight: 600;
   text-decoration: none;
+  transition: scale 0.2s, background-color 0.2s, color 0.2s;
 }
 #btn_cafe::after { content: none; }
 #btn_cafe:focus-visible { outline-offset: 2px; }
-.ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #btn_cafe {
-  width: var(--alto-pieza);
-  padding: 0;
-  background: var(--c-cristal);
-  color: inherit;
-}
-.ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #btn_cafe::after { content: ""; }
+.ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #btn_cafe { --c-cafe-reposo: var(--c-cristal); --c-cafe-filo: transparent; --c-cafe-texto: var(--c-texto); width: var(--alto-pieza); padding: 0; }
+.ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #btn_cafe:not(:hover, :focus-visible)::after { content: ""; }
+#btn_cafe:is(:hover, :focus-visible) { background: var(--c-cafe); color: #111111; }
 .ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #texto_cafe { display: none; }
 
 /* ---- Ficha de cada imagen ---- */
@@ -479,5 +483,6 @@ label:has(:focus-visible) {
 /* Quien pide menos movimiento no ve ni el deslizamiento ni los botones que crecen */
 @media (prefers-reduced-motion: reduce) {
   .ic-pastilla,
-  .ic-boton.ic-cristal { transition: none; }
+  .ic-boton.ic-cristal,
+  #btn_cafe { transition: none; }
 }

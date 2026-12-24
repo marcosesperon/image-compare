@@ -27,9 +27,9 @@ azul siempre B.
 - **Intercambiar A↔B**.
 - Formatos: PNG, JPEG, WebP, GIF y BMP. Máximo **20 MB** por imagen.
 - Tema **claro y oscuro** (se recuerda la elección).
-- **Botón de donación**: un enlace a Buy Me a Coffee. Es amarillo con la mesa vacía y pasa
-  a ser un círculo de cristal al cargar una imagen, para no alterar cómo se ven los
-  colores. En ventanas estrechas solo sale con la mesa vacía. No carga nada de esa web:
+- **Botón de donación**: un enlace a Buy Me a Coffee. Es de cristal con un
+  tinte amarillo, y se pone amarillo del todo al pasar el cursor. Con alguna imagen cargada
+  se queda en un círculo con la taza, sin color. En ventanas estrechas solo sale con la mesa vacía. No carga nada de esa web:
   la dirección está en el enlace `btn_cafe` de `index.html`.
 
 ## 2. Cómo se usa
@@ -91,7 +91,8 @@ La preferencia de **tema** se guarda en `localStorage` con la clave `ic_tema`
 - **Iconos y `file://`**: al abrir con doble clic (`file://`) el navegador bloquea
   un sprite SVG externo, así que los iconos que se usan van **incrustados** dentro
   del `index.html`.
-- **Versión de los ficheros**: `index.html` carga `app.css?v=2` y `app.js?v=2`. Cada vez
+- **Versión de los ficheros**: `index.html` carga `app.css` y `app.js` con un número de
+  versión (`?v=3`). Cada vez
   que publiques cambios en alguno de los dos, sube ese número. Si no, quien haya entrado
   hace poco puede ver la página nueva con los estilos viejos durante unos 10 minutos.
 - **Privacidad**: no hay ninguna petición a internet. Las imágenes se manejan en
