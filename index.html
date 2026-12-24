@@ -17,7 +17,9 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="app.css" />
+  <!-- Al publicar cambios en app.css o app.js hay que subir el número de v (aquí y al final):
+       así el navegador no mezcla la página nueva con los ficheros viejos que tenga guardados -->
+  <link rel="stylesheet" href="app.css?v=2" />
 </head>
 <body>
 
@@ -176,6 +178,6 @@
     </fieldset>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

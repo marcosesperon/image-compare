@@ -91,6 +91,9 @@ La preferencia de **tema** se guarda en `localStorage` con la clave `ic_tema`
 - **Iconos y `file://`**: al abrir con doble clic (`file://`) el navegador bloquea
   un sprite SVG externo, así que los iconos que se usan van **incrustados** dentro
   del `index.html`.
+- **Versión de los ficheros**: `index.html` carga `app.css?v=2` y `app.js?v=2`. Cada vez
+  que publiques cambios en alguno de los dos, sube ese número. Si no, quien haya entrado
+  hace poco puede ver la página nueva con los estilos viejos durante unos 10 minutos.
 - **Privacidad**: no hay ninguna petición a internet. Las imágenes se manejan en
   memoria con `URL.createObjectURL` (URLs `blob:` locales) que se liberan al
   cambiar o quitar una imagen.
