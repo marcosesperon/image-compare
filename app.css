@@ -4,6 +4,7 @@
    controles son piezas de cristal que flotan encima. Todos los grises son neutros
    (R = G = B) para no engañar al ojo al comparar colores; el naranja y el azul
    solo dicen «esto es A» y «esto es B», nunca se usan en botones, foco ni estados.
+   El amarillo de la donación solo se ve cuando todavía no hay imágenes.
    Prefijo de las clases: "ic-" (image-compare).
    ============================================================================ */
 
@@ -31,6 +32,7 @@
 
   --c-a: light-dark(#b34700, #ff9d4d);
   --c-b: light-dark(#0b5cad, #6db3ff);
+  --c-cafe: #ffdd00; /* el amarillo de Buy Me a Coffee */
   --c-sobre-letra: light-dark(#ffffff, #1c1c1c);
 
   /* Cuadriculado de las transparencias */
@@ -191,7 +193,31 @@ label:has(:focus-visible) {
 /* El tema va suelto a la derecha para no descentrar; las fichas le guardan el sitio */
 #btn_tema { position: absolute; right: 0; }
 .ic-fila--arriba > .ic-ficha { justify-self: start; max-width: calc(100% - var(--alto-pieza) - 0.5rem); }
-.ic-fila--arriba > .ic-ficha:first-child { justify-self: end; }
+#btn_cafe + .ic-ficha { grid-column: 1; justify-self: end; }
+
+/* Donación: con la mesa vacía, botón amarillo con su texto. En cuanto hay una imagen se
+   encoge a un círculo de cristal: el amarillo al lado engañaría al ojo, y los nombres
+   largos necesitan el sitio. */
+#btn_cafe {
+  position: absolute;
+  left: 0;
+  gap: 0.5rem;
+  padding: 0 1.125rem;
+  background: var(--c-cafe);
+  color: #111111;
+  font-weight: 600;
+  text-decoration: none;
+}
+#btn_cafe::after { content: none; }
+#btn_cafe:focus-visible { outline-offset: 2px; }
+.ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #btn_cafe {
+  width: var(--alto-pieza);
+  padding: 0;
+  background: var(--c-cristal);
+  color: inherit;
+}
+.ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #btn_cafe::after { content: ""; }
+.ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #texto_cafe { display: none; }
 
 /* ---- Ficha de cada imagen ---- */
 .ic-ficha,
@@ -433,6 +459,9 @@ label:has(:focus-visible) {
   .ic-fila--arriba { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 0.375rem; }
   .ic-fila--arriba > .ic-ficha { max-width: 100%; }
   #btn_tema { position: relative; }
+  /* la donación baja a su propia fila, y se quita al cargar una imagen */
+  #btn_cafe { position: relative; grid-area: 2 / 1 / 3 / 5; justify-self: center; }
+  .ic-fila--arriba:has(.ic-ficha__datos:not([hidden])) #btn_cafe { display: none; }
   /* la opacidad sube a su propia fila en vez de apretar modos y zoom */
   .ic-fila--abajo { grid-template-columns: auto auto; justify-content: center; }
   .ic-opacidad { grid-area: 1 / 1 / 2 / 3; justify-self: center; }

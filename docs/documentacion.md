@@ -27,6 +27,10 @@ azul siempre B.
 - **Intercambiar A↔B**.
 - Formatos: PNG, JPEG, WebP, GIF y BMP. Máximo **20 MB** por imagen.
 - Tema **claro y oscuro** (se recuerda la elección).
+- **Botón de donación**: un enlace a Buy Me a Coffee. Es amarillo con la mesa vacía y pasa
+  a ser un círculo de cristal al cargar una imagen, para no alterar cómo se ven los
+  colores. En ventanas estrechas solo sale con la mesa vacía. No carga nada de esa web:
+  la dirección está en el enlace `btn_cafe` de `index.html`.
 
 ## 2. Cómo se usa
 
